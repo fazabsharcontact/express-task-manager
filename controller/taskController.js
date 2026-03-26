@@ -14,8 +14,8 @@ export const getTasks = async (req, res) => {
     }
 };
 
-//CREATE tasks
-export const createTasks = async (req, res) => {
+//CREATE task
+export const createTask = async (req, res) => {
     try {
         const {
             title,
@@ -47,3 +47,43 @@ export const createTasks = async (req, res) => {
     }
 };
 
+//DELETE task
+export const deleteTask = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        await db.query(
+            "DELETE FROM tasks WHERE id = ? AND user_id = ?",
+            [id, req.userId]
+        );
+
+        res.json({
+            message: "Task Deleted"
+        });
+    } catch (error) {
+        res.status(500).json({
+            error: error.message
+        });
+    }
+};
+
+//UPDATE task
+export const updateTask = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { title, description, status, priority, deadline } = req.body;
+
+        await db.query(
+            "UPDATE tasks SET title=?, description=?, status=?, priority=?, deadline=? WHERE id=? AND user_id=?",
+            [title, description, status, priority, deadline, id, req.userId]
+        );
+
+        res.json({
+            message: "Task Updated"
+        });
+    } catch (error) {
+        res.status(500).json({
+            error: error.message
+        });
+    }
+};
