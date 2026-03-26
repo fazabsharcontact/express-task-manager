@@ -1,4 +1,5 @@
 import { db } from "../config/db.js";
+import { errorResponse, successResponse } from "../utils/response.js";
 
 //GET tasks
 export const getTasks = async (req, res) => {
@@ -8,9 +9,10 @@ export const getTasks = async (req, res) => {
             [req.userId]
         );
 
-        res.json(rows);
+        return successResponse(res, "Tasks Fetched", rows);
+
     } catch (error) {
-        res.status(500).json({ error: error.message});
+        return errorResponse(res, "Failed to fetch tasks")
     }
 };
 
@@ -20,15 +22,22 @@ export const createTask = async (req, res) => {
         const {
             title,
             description,
-            status = 'todo',
-            priority = 'medium',
+            status = "todo",
+            priority = "medium",
             deadline
         } = req.body;
 
+        // Validation
         if (!title) {
-            res.status(400).json({
-                message: "title wajib diisi!"
-            });
+            return errorResponse(res, "Title is required", 400);
+        }
+
+        if (!["todo", "doing", "done"].includes(status)) {
+            return errorResponse(res, "Invalid status", 400);
+        }
+
+        if (!["low", "medium", "high"].includes(priority)) {
+            return errorResponse(res, "Invalid priority", 400);
         }
 
         await db.query(
@@ -36,14 +45,12 @@ export const createTask = async (req, res) => {
             [title, description, status, priority, deadline, req.userId]
         );
 
-        res.json({
-            message: "Task Created Successfully"
-        });
+        return successResponse(res, "Task created", {
+            id: result.insertId
+        }, 201);
 
     } catch (error) {
-        res.status(500).json({
-            error: error.message
-        });
+        return errorResponse(res, "Failed to create task");
     }
 };
 
@@ -57,13 +64,14 @@ export const deleteTask = async (req, res) => {
             [id, req.userId]
         );
 
-        res.json({
-            message: "Task Deleted"
-        });
+        if (result.affectedRows === 0) {
+            return errorResponse(res, "Task not found", 404);
+        }
+
+        return successResponse(res, "Task deleted");
+
     } catch (error) {
-        res.status(500).json({
-            error: error.message
-        });
+        return errorResponse(res, "Failed to delete task");
     }
 };
 
@@ -78,12 +86,13 @@ export const updateTask = async (req, res) => {
             [title, description, status, priority, deadline, id, req.userId]
         );
 
-        res.json({
-            message: "Task Updated"
-        });
+        if (result.affectedRows === 0) {
+            return errorResponse(res, "Task not found", 404);
+        }
+
+        return successResponse(res, "Task updated");
+
     } catch (error) {
-        res.status(500).json({
-            error: error.message
-        });
+        return  errorResponse(res, "Failed to update task");
     }
 };
